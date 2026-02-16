@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Couples Car Games 💕</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+    color: #fff;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  .container { max-width: 500px; margin: 0 auto; padding: 20px; min-height: 100vh; display: flex; flex-direction: column; }
+  
+  /* Menu */
+  .menu { display: flex; flex-direction: column; gap: 16px; justify-content: center; flex: 1; }
+  .menu h1 { text-align: center; font-size: 2em; margin-bottom: 10px; }
+  .menu p { text-align: center; opacity: 0.7; margin-bottom: 20px; }
+  .menu-btn {
+    background: rgba(255,255,255,0.1);
+    border: 2px solid rgba(255,255,255,0.2);
+    border-radius: 16px;
+    padding: 24px;
+    color: #fff;
+    font-size: 1.1em;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-align: left;
+  }
+  .menu-btn:hover, .menu-btn:active { background: rgba(255,255,255,0.2); transform: scale(1.02); }
+  .menu-btn .emoji { font-size: 1.8em; display: block; margin-bottom: 8px; }
+  .menu-btn .desc { font-size: 0.8em; opacity: 0.6; margin-top: 4px; }
+
+  /* Game Screen */
+  .game-screen { display: none; flex-direction: column; flex: 1; }
+  .game-screen.active { display: flex; }
+  .top-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; }
+  .back-btn {
+    background: rgba(255,255,255,0.1);
+    border: none;
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.9em;
+  }
+  .score { font-size: 0.9em; opacity: 0.7; }
+  
+  /* Card */
+  .card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 20px;
+  }
+  .card-question {
+    font-size: 1.6em;
+    font-weight: 600;
+    line-height: 1.4;
+    margin-bottom: 30px;
+    animation: fadeIn 0.4s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  
+  /* Buttons */
+  .options { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+  .option-btn {
+    background: linear-gradient(135deg, rgba(255,255,255,0.15), rgba(255,255,255,0.05));
+    border: 2px solid rgba(255,255,255,0.2);
+    border-radius: 14px;
+    padding: 18px;
+    color: #fff;
+    font-size: 1.1em;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .option-btn:active { transform: scale(0.97); }
+  .option-btn.a { border-color: #e74c3c; }
+  .option-btn.b { border-color: #3498db; }
+  .option-btn.selected { background: rgba(255,255,255,0.3); }
+  
+  .next-btn {
+    background: linear-gradient(135deg, #e74c3c, #c0392b);
+    border: none;
+    border-radius: 14px;
+    padding: 18px;
+    color: #fff;
+    font-size: 1.2em;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+    margin-top: 16px;
+    transition: all 0.3s;
+  }
+  .next-btn:active { transform: scale(0.97); }
+  .next-btn.green { background: linear-gradient(135deg, #2ecc71, #27ae60); }
+  
+  /* NHIE specific */
+  .nhie-count { display: flex; gap: 20px; justify-content: center; margin-top: 20px; }
+  .nhie-player {
+    text-align: center;
+    padding: 16px 30px;
+    border-radius: 14px;
+    background: rgba(255,255,255,0.1);
+  }
+  .nhie-player .name { font-size: 0.9em; opacity: 0.7; }
+  .nhie-player .drinks { font-size: 2em; font-weight: bold; }
+  
+  /* Trivia */
+  .option-btn.correct { background: rgba(46,204,113,0.4); border-color: #2ecc71; }
+  .option-btn.wrong { background: rgba(231,76,60,0.4); border-color: #e74c3c; }
+  
+  /* Truth or Dare */
+  .td-buttons { display: flex; gap: 12px; width: 100%; }
+  .td-buttons .option-btn { flex: 1; text-align: center; font-size: 1.3em; font-weight: 600; padding: 30px; }
+  
+  /* Category label */
+  .category { font-size: 0.85em; text-transform: uppercase; letter-spacing: 2px; opacity: 0.5; margin-bottom: 12px; }
+  
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- MENU -->
+  <div class="menu" id="menu">
+    <h1>💕 Couples Car Games</h1>
+    <p>Pick a game & have fun!</p>
+    <button class="menu-btn" onclick="startGame('wyr')">
+      <span class="emoji">🤔</span>
+      Would You Rather
+      <div class="desc">Make impossible choices together</div>
+    </button>
+    <button class="menu-btn" onclick="startGame('nhie')">
+      <span class="emoji">🙈</span>
+      Never Have I Ever
+      <div class="desc">Who's done more? Keep score!</div>
+    </button>
+    <button class="menu-btn" onclick="startGame('trivia')">
+      <span class="emoji">🧠</span>
+      Couples Trivia
+      <div class="desc">Test how well you know each other</div>
+    </button>
+    <button class="menu-btn" onclick="startGame('td')">
+      <span class="emoji">🎯</span>
+      Truth or Dare
+      <div class="desc">Spicy car edition</div>
+    </button>
+    <button class="menu-btn" onclick="startGame('hot')">
+      <span class="emoji">🔥</span>
+      Hot Takes
+      <div class="desc">Debate your controversial opinions</div>
+    </button>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div class="game-screen" id="gameScreen">
+    <div class="top-bar">
+      <button class="back-btn" onclick="goBack()">← Back</button>
+      <div class="score" id="scoreDisplay"></div>
+    </div>
+    <div class="card">
+      <div class="category" id="category"></div>
+      <div class="card-question" id="question"></div>
+      <div id="gameArea"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== DATA =====================
+const data = {
+  wyr: [
+    { a: "Have the ability to fly", b: "Have the ability to read minds" },
+    { a: "Never use social media again", b: "Never watch a movie/show again" },
+    { a: "Live in a treehouse", b: "Live in a houseboat" },
+    { a: "Always be 10 min late", b: "Always be 20 min early" },
+    { a: "Have unlimited money", b: "Have unlimited time" },
+    { a: "Relive the past", b: "See the future" },
+    { a: "Only eat pizza forever", b: "Only eat sushi forever" },
+    { a: "Be famous but alone", b: "Be unknown but surrounded by love" },
+    { a: "Have a personal chef", b: "Have a personal masseuse" },
+    { a: "Travel to space", b: "Travel to the deepest ocean" },
+    { a: "Live without music", b: "Live without TV/movies" },
+    { a: "Be able to talk to animals", b: "Speak every human language" },
+    { a: "Win the lottery", b: "Find your perfect job" },
+    { a: "Have a rewind button for life", b: "Have a pause button for life" },
+    { a: "Always be warm", b: "Always be cool" },
+    { a: "Give up your phone for a month", b: "Give up your bed for a month" },
+    { a: "Be the funniest person in the room", b: "Be the smartest person in the room" },
+    { a: "Have free Starbucks for life", b: "Have free Spotify for life" },
+    { a: "Live in the city forever", b: "Live in the countryside forever" },
+    { a: "Date someone messy but funny", b: "Date someone clean but boring" },
+    { a: "Know how you die", b: "Know when you die" },
+    { a: "Have a dragon", b: "Be a dragon" },
+    { a: "Lose all your photos", b: "Lose all the money in your bank" },
+    { a: "Always have to sing instead of talk", b: "Always have to dance instead of walk" },
+    { a: "Have a pause button on arguments", b: "Have a skip button on awkward moments" },
+    { a: "Road trip across Canada", b: "Backpack across Europe" },
+    { a: "Meet your future self", b: "Meet your past self" },
+    { a: "Never need to sleep", b: "Never need to eat" },
+    { a: "Have your dream house", b: "Have your dream car" },
+    { a: "Be stuck on an island with me", b: "Be stuck on an island with your best friend" },
+  ],
+  nhie: [
+    "Stalked an ex on social media",
+    "Pretended to laugh at a joke I didn't get",
+    "Eaten food off the floor",
+    "Sent a text to the wrong person",
+    "Fallen asleep during a movie at the theatre",
+    "Lied about my age",
+    "Cried during a Disney movie",
+    "Ghosted someone",
+    "Pretended not to see someone I know in public",
+    "Binged an entire series in one day",
+    "Forgotten an anniversary or birthday",
+    "Talked to a pet like it's a person",
+    "Googled my own name",
+    "Eaten an entire pizza by myself",
+    "Danced alone in my room",
+    "Re-read a text 10 times before sending it",
+    "Faked being sick to skip plans",
+    "Accidentally liked a really old photo while stalking",
+    "Had a full conversation with myself",
+    "Stayed up past 4 AM for no reason",
+    "Cried because of food",
+    "Worn the same outfit two days in a row",
+    "Said 'I love you' to the wrong person",
+    "Tripped in public and pretended it didn't happen",
+    "Made up an excuse to leave a party early",
+    "Taken a selfie in the bathroom",
+    "Forgotten someone's name right after meeting them",
+    "Had a dream about a celebrity crush",
+    "Eaten cereal for dinner",
+    "Used someone else's Netflix account",
+  ],
+  trivia: [
+    { q: "What's your partner's biggest fear?", type: "discuss" },
+    { q: "What was your partner wearing on your first date?", type: "discuss" },
+    { q: "What's your partner's go-to comfort food?", type: "discuss" },
+    { q: "What's your partner's most-used emoji?", type: "discuss" },
+    { q: "What would your partner's dream vacation be?", type: "discuss" },
+    { q: "What's your partner's guilty pleasure show?", type: "discuss" },
+    { q: "What does your partner order at a coffee shop?", type: "discuss" },
+    { q: "What song would your partner play on repeat?", type: "discuss" },
+    { q: "What's your partner's love language?", type: "discuss" },
+    { q: "What's the first thing your partner does in the morning?", type: "discuss" },
+    { q: "What's your partner's dream job if money didn't matter?", type: "discuss" },
+    { q: "What annoys your partner the most?", type: "discuss" },
+    { q: "What's your partner's happiest memory?", type: "discuss" },
+    { q: "What would your partner's last meal be?", type: "discuss" },
+    { q: "What's something your partner is secretly proud of?", type: "discuss" },
+    { q: "If your partner could have dinner with anyone, who?", type: "discuss" },
+    { q: "What makes your partner laugh the hardest?", type: "discuss" },
+    { q: "What's your partner's most unpopular opinion?", type: "discuss" },
+    { q: "What's something your partner can't live without?", type: "discuss" },
+    { q: "What's your partner's hidden talent?", type: "discuss" },
+    { q: "Where did you have your first kiss?", type: "discuss" },
+    { q: "What's your partner's favorite season and why?", type: "discuss" },
+    { q: "What was your partner's childhood nickname?", type: "discuss" },
+    { q: "What does your partner do when they're stressed?", type: "discuss" },
+    { q: "What's the best gift you've ever given your partner?", type: "discuss" },
+  ],
+  truth: [
+    "What's the most embarrassing thing you've done on a date?",
+    "What's one thing you'd change about me?",
+    "What was your first impression of me?",
+    "What's your biggest insecurity?",
+    "Have you ever had a dream about someone else while dating me?",
+    "What's something you've never told me?",
+    "What's the most romantic thing you wish I'd do?",
+    "When did you first know you liked me?",
+    "What's your hottest take about our relationship?",
+    "What habit of mine do you secretly find annoying?",
+    "What's the biggest lie you've ever told?",
+    "If we broke up, what would you miss most?",
+    "What's the bravest thing you've ever done?",
+    "What's a secret skill you have that I don't know about?",
+    "What's the most childish thing you still do?",
+  ],
+  dare: [
+    "Let your partner post anything on your Instagram story",
+    "Do your best impression of me for 30 seconds",
+    "Send the 5th person in your contacts a heart emoji",
+    "Let me go through your camera roll for 30 seconds",
+    "Call a friend and sing the first line of a love song",
+    "Talk in an accent for the next 3 rounds",
+    "Let your partner change your phone wallpaper",
+    "Give your partner 5 genuine compliments in a row",
+    "Do a dramatic reading of your last sent text",
+    "Let your partner pick your next meal",
+    "Record a 10-second love confession video",
+    "Hold hands for the next 5 minutes (unless driving!)",
+    "Tell me your top 3 favorite things about us",
+    "Show me the last photo you took",
+    "Let your partner pick the music for the next 30 min",
+  ],
+  hot: [
+    "Pineapple belongs on pizza 🍕",
+    "The toilet paper should go over, not under",
+    "Breakfast for dinner is better than dinner for dinner",
+    "Dogs are better than cats",
+    "It's okay to recline your seat on an airplane",
+    "Texting is better than calling",
+    "Being early is just as rude as being late",
+    "Cold weather is better than hot weather",
+    "The book is NOT always better than the movie",
+    "It's fine to wear socks with sandals",
+    "Naps are overrated",
+    "Reality TV is actually good entertainment",
+    "You should shower at night, not in the morning",
+    "GIF is pronounced with a hard G",
+    "Money CAN buy happiness",
+    "It's okay to double-text",
+    "Cereal is soup",
+    "The best part of a road trip is the drive, not the destination",
+    "You should put milk before cereal",
+    "Valentine's Day is overrated",
+    "Staying in is better than going out",
+    "Social media does more harm than good",
+    "You can be friends with an ex",
+    "Sleeping with the window open is superior",
+    "Buffets are better than fancy restaurants",
+  ],
+};
+
+// ===================== STATE =====================
+let currentGame = null;
+let currentIndex = 0;
+let shuffled = [];
+let scores = { p1: 0, p2: 0 };
+let currentTurn = 1;
+
+// ===================== FUNCTIONS =====================
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startGame(game) {
+  currentGame = game;
+  currentIndex = 0;
+  scores = { p1: 0, p2: 0 };
+  currentTurn = 1;
+  
+  if (game === 'wyr') shuffled = shuffle(data.wyr);
+  else if (game === 'nhie') shuffled = shuffle(data.nhie);
+  else if (game === 'trivia') shuffled = shuffle(data.trivia);
+  else if (game === 'td') shuffled = shuffle([...data.truth, ...data.dare]);
+  else if (game === 'hot') shuffled = shuffle(data.hot);
+  
+  document.getElementById('menu').style.display = 'none';
+  document.getElementById('gameScreen').classList.add('active');
+  showQuestion();
+}
+
+function goBack() {
+  document.getElementById('menu').style.display = 'flex';
+  document.getElementById('gameScreen').classList.remove('active');
+  currentGame = null;
+}
+
+function nextQ() {
+  currentIndex++;
+  if (currentIndex >= shuffled.length) {
+    shuffled = shuffle(shuffled);
+    currentIndex = 0;
+  }
+  showQuestion();
+}
+
+function showQuestion() {
+  const area = document.getElementById('gameArea');
+  const q = document.getElementById('question');
+  const cat = document.getElementById('category');
+  const scoreDisp = document.getElementById('scoreDisplay');
+  
+  if (currentGame === 'wyr') {
+    const item = shuffled[currentIndex];
+    cat.textContent = 'Would You Rather';
+    q.textContent = '🤔';
+    scoreDisp.textContent = `${currentIndex + 1} / ${shuffled.length}`;
+    area.innerHTML = `
+      <div class="options">
+        <button class="option-btn a" onclick="this.classList.toggle('selected')">${item.a}</button>
+        <button class="option-btn b" onclick="this.classList.toggle('selected')">${item.b}</button>
+      </div>
+      <button class="next-btn" onclick="nextQ()">Next →</button>
+    `;
+  }
+  else if (currentGame === 'nhie') {
+    const item = shuffled[currentIndex];
+    cat.textContent = 'Never Have I Ever';
+    q.textContent = `Never have I ever...\n${item}`;
+    scoreDisp.textContent = '';
+    area.innerHTML = `
+      <div class="nhie-count">
+        <div class="nhie-player">
+          <div class="name">Player 1</div>
+          <div class="drinks" id="p1score">${scores.p1}</div>
+          <button class="option-btn a" style="margin-top:8px;padding:10px" onclick="scores.p1++;document.getElementById('p1score').textContent=scores.p1">I have 🙋</button>
+        </div>
+        <div class="nhie-player">
+          <div class="name">Player 2</div>
+          <div class="drinks" id="p2score">${scores.p2}</div>
+          <button class="option-btn b" style="margin-top:8px;padding:10px" onclick="scores.p2++;document.getElementById('p2score').textContent=scores.p2">I have 🙋</button>
+        </div>
+      </div>
+      <button class="next-btn" onclick="nextQ()">Next →</button>
+    `;
+  }
+  else if (currentGame === 'trivia') {
+    const item = shuffled[currentIndex];
+    cat.textContent = `Couples Trivia — Player ${currentTurn}'s turn`;
+    q.textContent = item.q;
+    scoreDisp.textContent = `${currentIndex + 1} / ${shuffled.length}`;
+    area.innerHTML = `
+      <p style="opacity:0.5;margin-bottom:16px">Both answer, then compare! Did you get it right?</p>
+      <div class="options" style="flex-direction:row;gap:12px">
+        <button class="option-btn" style="flex:1;text-align:center" onclick="scores.p1++;this.classList.add('selected');showTrivia()">P1 ✅</button>
+        <button class="option-btn" style="flex:1;text-align:center" onclick="scores.p2++;this.classList.add('selected');showTrivia()">P2 ✅</button>
+      </div>
+      <div style="margin-top:12px;opacity:0.6;font-size:0.9em">P1: ${scores.p1} pts | P2: ${scores.p2} pts</div>
+      <button class="next-btn" onclick="nextQ()">Next Question →</button>
+    `;
+  }
+  else if (currentGame === 'td') {
+    cat.textContent = `Player ${currentTurn}'s turn`;
+    q.textContent = 'Choose your fate...';
+    scoreDisp.textContent = '';
+    area.innerHTML = `
+      <div class="td-buttons">
+        <button class="option-btn a" onclick="showTD('truth')">😇<br>Truth</button>
+        <button class="option-btn b" onclick="showTD('dare')">😈<br>Dare</button>
+      </div>
+    `;
+  }
+  else if (currentGame === 'hot') {
+    const item = shuffled[currentIndex];
+    cat.textContent = 'Hot Take';
+    q.textContent = item;
+    scoreDisp.textContent = `${currentIndex + 1} / ${shuffled.length}`;
+    area.innerHTML = `
+      <p style="opacity:0.5;margin-bottom:20px">Discuss! Do you agree or disagree?</p>
+      <div class="options" style="flex-direction:row;gap:12px">
+        <button class="option-btn a" style="flex:1;text-align:center;font-size:1.3em" onclick="this.classList.add('selected')">👍 Agree</button>
+        <button class="option-btn b" style="flex:1;text-align:center;font-size:1.3em" onclick="this.classList.add('selected')">👎 Disagree</button>
+      </div>
+      <button class="next-btn" onclick="nextQ()">Next Take →</button>
+    `;
+  }
+}
+
+function showTD(type) {
+  const pool = type === 'truth' ? data.truth : data.dare;
+  const item = pool[Math.floor(Math.random() * pool.length)];
+  const q = document.getElementById('question');
+  const cat = document.getElementById('category');
+  cat.textContent = type === 'truth' ? '😇 Truth' : '😈 Dare';
+  q.textContent = item;
+  const area = document.getElementById('gameArea');
+  area.innerHTML = `
+    <button class="next-btn green" onclick="currentTurn = currentTurn === 1 ? 2 : 1; showQuestion()">Done! Next Player →</button>
+  `;
+}
+
+function showTrivia() {
+  // Just update the score display
+  const area = document.getElementById('gameArea');
+  const btns = area.querySelectorAll('.option-btn');
+  // scores already updated by onclick
+}
+</script>
+</body>
+</html>
